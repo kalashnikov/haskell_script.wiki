@@ -482,3 +482,205 @@ oddSquareSum = sum . takeWhile (<1000) . filter odd $ map (^2) $ [1..]
 ```
 
 ------
+
+### Ch.6 Module
+
+#### Data.List
+
+- `words`: Split words by space
+- `group`: group adjacent  words 
+
+``` haskell
+import Data.List 
+
+wordNums :: String -> [(String, Int)]
+wordNums = map (\ws -> (head ws, length ws)) . group . sort .words 
+
+wordNums "word word hello 1 3 2 2 3"
+-- [("1",1),("2",2),("3",2),("hello",1),("word",2)]
+```
+
+#### `Data.Char`
+
+- `Chr` : Character to integer
+- `Old`:  Integer to Character
+
+``` haskell
+import Data.Char
+
+encode :: Int -> String -> String
+-- encode offset msg = map (\c -> chr $ ord c + offset) msg
+encode offset msg = map ( chr . (+ offset) . ord ) msg  
+
+decode :: Int -> String -> String 
+decode offset msg = encode (negate offset) msg
+```
+
+#### `Maybe` & `find`
+
+``` haskell
+digitSum :: Int -> Int 
+digitSum = sum . map digitToInt . show
+
+firstTo :: Int -> Maybe Int
+firstTo n = find (\x -> digitSum x == n) [1..]
+```
+
+#### Associate storage
+
+``` haskell
+findKey :: (Eq k) => k -> [(k,v)] -> Maybe v 
+-- findKey key [] = Nothing
+-- findKey key ((k,v):xs)
+--   | key == k = Just v
+--   | otherwise = findKey key xs
+
+findKey key xs = foldr (\(k,v) acc -> if key == k then Just v else acc) Nothing xs
+
+import qualified Data.Map as Map
+
+db :: Map.Map Int String 
+db = Map.fromList [(1,"Kala"), (2,"Ashley"),(3,"Mom")]
+```
+
+#### fromListWith: Duplicate value concat into String
+
+``` haskell
+db2 = [(1,"Kala"), (2,"Ashley"), (3,"Mom"), (3,"Dad")]
+db2Map :: (Ord k) => [(k, String)] -> Map.Map k String
+db2Map xs = Map.fromListWith add xs 
+  where add num1 num2 = num1 ++ ", " ++ num2
+  
+db2Map db2
+-- fromList [(1,"Kala"),(2,"Ashley"),(3,"Dad, Mom")]
+```
+
+#### fromListWith: Duplicate value into List
+
+``` haskell
+db2 = [(1,"Kala"), (2,"Ashley"), (3,"Mom"), (3,"Dad")]
+db2Map :: (Ord k) => [(k, a)] -> Map.Map k [a] 
+db2Map xs = Map.fromListWith (++) $ map (\(k,v) -> (k, [v])) xs 
+
+-- db2Map db2
+-- fromList [(1,["Kala"]),(2,["Ashley"]),(3,["Dad","Mom"])]
+```
+
+#### fromListWith
+
+``` haskell
+Map.fromListWith max [(2,3),(2,4),(1,3),(1,5)]
+-- fromList [(1,5),(2,4)]
+
+Map.fromListWith (+) [(2,3),(2,4),(1,3),(1,5)]
+-- fromList [(1,8),(2,7)]
+```
+
+------
+
+### Ch.7 Data
+
+``` haskell
+data Shape = Circle Float Float Float | Rectangle Float Float Float Float
+  deriving (Show) 
+
+area :: Shape -> Float
+area (Circle _ _ r) = pi * r ^ 2
+area (Rectangle x1 y1 x2 y2) = (abs $ x2 - x1) * (abs $ y2 - y1)
+```
+
+``` haskell
+data Point = Point Float Float deriving (Show) 
+data Shape = Circle Point Float | Rectangle Point Point deriving (Show) 
+
+area :: Shape -> Float
+area (Circle _ r) = pi * r ^ 2
+area (Rectangle (Point x1 y1) (Point x2 y2)) = (abs $ x2 - x1) * (abs $ y2 - y1)
+
+
+nudge :: Shape -> Float -> Float -> Shape
+nudge ( Circle (Point x y) r ) a b = Circle (Point (x+a) (y+b)) r 
+nudge (Rectangle (Point x1 y1) (Point x2 y2)) a b = 
+  Rectangle (Point (x1+a) (y1+b)) (Point (x2+a) (y2+b))
+
+baseCircle :: Float -> Shape 
+baseCircle r = Circle (Point 0 0) r 
+
+baseRect :: Float -> Float -> Shape
+baseRect width height = Rectangle (Point 0 0) (Point width height) 
+```
+
+``` haskell
+data Car = Car { company :: String
+               , model   :: String 
+               , year    :: Int
+               } deriving (Show)
+               
+Car { company="Ford", year = 1967, model="Mustang" }
+-- Car {company = "Ford", model = "Mustang", year = 1967}
+```
+
+#### `deriving` examples
+
+``` haskell
+data Day = Monday | Tuesday | Wednesday | Thursday | Friday | Saturday | Sunday deriving (Eq, Ord, Show, Read, Bounded, Enum)
+
+read "Wednesday" :: Day
+-- Wednesday
+
+Saturday > Friday
+-- True
+
+Monday `compare` Wednesday
+-- LT
+
+minBound :: Day
+-- Monday
+
+maxBound :: Day
+-- Sunday
+
+succ Monday
+-- Tuesday
+```
+
+#### Locker example for `Either Left | Right`
+
+``` haskell
+data LockerState = Taken | Free deriving (Show, Eq)
+
+-- Alias
+type Code = String 
+type LockerMap = Map.Map Int (LockerState, Code) 
+
+lockerLookup :: Int -> LockerMap -> Either String Code 
+lockerLookup lockerNum map = case Map.lookup lockerNum map of 
+    Nothing -> Left $ "Locker" ++ show lockerNum ++ " doesn't exist!"
+    Just (state, code) -> if state /= Taken 
+                          then Right code 
+                          else Left $ "Locker" ++ show lockerNum ++ " is already taken!"
+
+lockers :: LockerMap 
+lockers = Map.fromList 
+  [(100, (Taken, "ZD39I"))
+  ,(101, (Free, "JAH3I")) 
+  ,(103, (Free, "IQSA9")) 
+  ,(105, (Free, "QOTSA")) 
+  ,(109, (Taken, "893JJ")) 
+  ,(110, (Taken, "99292"))
+  ]
+
+lockerLookup 101 lockers
+-- Right "JAH3I"
+
+lockerLookup 100 lockers
+-- Left "Locker100 is already taken!"
+
+lockerLookup 102 lockers
+-- Left "Locker102 doesn't exist!"
+```
+
+
+
+------
+
